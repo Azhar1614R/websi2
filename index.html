@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boredom Buster Machine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root[data-theme="dark"] {
+            --bg-color: #0D0D0D;
+            --text-color: #FFFFFF;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --stats-bg: rgba(255, 255, 255, 0.1);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        :root[data-theme="light"] {
+            --bg-color: #F0F0F0;
+            --text-color: #1A1A1A;
+            --card-bg: rgba(0, 0, 0, 0.05);
+            --stats-bg: rgba(0, 0, 0, 0.1);
+            --border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Background Shapes */
+        #bg-shapes {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .shape {
+            position: absolute;
+            opacity: 0.15;
+            animation: float 20s infinite linear;
+            border-radius: 50%;
+            filter: blur(20px);
+            transition: background-color 0.5s ease;
+        }
+        @keyframes float {
+            0% { transform: translateY(110vh) scale(1) rotate(0deg); }
+            50% { transform: translateY(40vh) scale(1.5) rotate(180deg); }
+            100% { transform: translateY(-20vh) scale(1) rotate(360deg); }
+        }
+
+        /* Stats Bar */
+        header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background-color: var(--stats-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .stats {
+            display: flex;
+            gap: 2rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        button.icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        button.icon-btn:hover {
+            background-color: var(--stats-bg);
+            transform: scale(1.1);
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            padding: 2rem;
+            perspective: 1000px;
+        }
+
+        #challenge-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 3rem;
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1), box-shadow 0.6s, opacity 0.3s;
+        }
+
+        #challenge-card.flipping {
+            transform: rotateX(90deg) scale(0.9);
+            opacity: 0;
+        }
+
+        .category-label {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.5s;
+        }
+
+        #challenge-text {
+            font-size: 2.5rem;
+            line-height: 1.3;
+            font-weight: 700;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: break-word;
+        }
+
+        /* Timer Ring */
+        .timer-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+        }
+
+        .timer-ring {
+            transform: rotate(-90deg);
+            width: 160px;
+            height: 160px;
+        }
+
+        .timer-ring-circle {
+            transition: stroke-dashoffset 1s linear, stroke 0.5s;
+            stroke-width: 8;
+            fill: transparent;
+            stroke-linecap: round;
+        }
+
+        .timer-ring-bg {
+            stroke: var(--stats-bg);
+            stroke-width: 8;
+            fill: transparent;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s;
+        }
+
+        .timer-urgent {
+            animation: pulse 1s infinite, shake 0.5s infinite;
+            color: #FF6B6B !important;
+        }
+        .timer-urgent-ring {
+            stroke: #FF6B6B !important;
+            filter: drop-shadow(0 0 10px rgba(255, 107, 107, 0.8));
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes shake {
+            0% { margin-left: 0; }
+            25% { margin-left: -5px; }
+            50% { margin-left: 0; }
+            75% { margin-left: 5px; }
+            100% { margin-left: 0; }
+        }
+
+        /* Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button.action-btn {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, filter 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-skip {
+            background-color: var(--stats-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-skip:hover {
+            background-color: rgba(255,255,255,0.15);
+            transform: translateY(-2px);
+        }
+        :root[data-theme="light"] .btn-skip:hover {
+            background-color: rgba(0,0,0,0.15);
+        }
+
+        .btn-done {
+            background-color: var(--text-color);
+            color: var(--bg-color);
+        }
+
+        .btn-done:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            filter: brightness(1.2);
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @media (max-width: 768px) {
+            #challenge-text {
+                font-size: 1.8rem;
+                min-height: auto;
+            }
+            .stats {
+                gap: 1rem;
+                font-size: 1rem;
+                justify-content: center;
+                width: 100%;
+            }
+            header {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            .action-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+            button.action-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            #challenge-card {
+                padding: 2rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-shapes"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <header>
+        <div class="stats">
+            <div class="stat-item" title="Current Streak">
+                🔥 <span id="streak-count">0</span>
+            </div>
+            <div class="stat-item" title="Total Completed Today">
+                🏆 <span id="total-count">0</span>
+            </div>
+            <div class="stat-item" title="Top Category">
+                👑 <span id="top-category">-</span>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="icon-btn" id="sound-btn" title="Toggle Sound">🔊</button>
+            <button class="icon-btn" id="theme-btn" title="Toggle Theme">☀️</button>
+        </div>
+    </header>
+
+    <main>
+        <div id="challenge-card">
+            <div class="category-label" id="category-label">
+                <span id="cat-emoji"></span> <span id="cat-name"></span>
+            </div>
+            
+            <h2 id="challenge-text">Loading...</h2>
+            
+            <div class="timer-container">
+                <svg class="timer-ring">
+                    <circle class="timer-ring-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="timer-ring-circle" id="timer-circle" cx="80" cy="80" r="70"></circle>
+                </svg>
+                <div class="timer-text" id="timer-text">60</div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn btn-skip" id="skip-btn">⏭️ Skip</button>
+                <button class="action-btn btn-done" id="done-btn">I Did It! ✅</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- DATA ---
+        const categories = {
+            DRAW: { name: 'DRAW', color: '#FF6B6B', emoji: '🎨' },
+            WRITE: { name: 'WRITE', color: '#FFD93D', emoji: '✍️' },
+            MOVE: { name: 'MOVE', color: '#6BCB77', emoji: '🏃' },
+            THINK: { name: 'THINK', color: '#4D96FF', emoji: '🧠' }
+        };
+
+        const challenges = [
+            // DRAW
+            { cat: 'DRAW', text: "Draw your pet (or dream pet) in 60 seconds" },
+            { cat: 'DRAW', text: "Sketch the view from your window" },
+            { cat: 'DRAW', text: "Draw a superhero using only circles" },
+            { cat: 'DRAW', text: "Illustrate your mood as weather" },
+            { cat: 'DRAW', text: "Draw a robot made of household objects" },
+            { cat: 'DRAW', text: "Sketch your hand in 60 seconds" },
+            { cat: 'DRAW', text: "Draw a map of your dream house" },
+            { cat: 'DRAW', text: "Draw a monster that eats boredom" },
+            // WRITE
+            { cat: 'WRITE', text: "Write a 2-line poem about your shoe" },
+            { cat: 'WRITE', text: "Describe your day as a movie title" },
+            { cat: 'WRITE', text: "Write a fake tweet from a historical figure" },
+            { cat: 'WRITE', text: "Invent a new word and define it" },
+            { cat: 'WRITE', text: "Write a villain's grocery list" },
+            { cat: 'WRITE', text: "Describe what clouds taste like" },
+            { cat: 'WRITE', text: "Write the world's shortest horror story" },
+            { cat: 'WRITE', text: "Write a motivational quote from your future self" },
+            // MOVE
+            { cat: 'MOVE', text: "Do 10 jumping jacks right now" },
+            { cat: 'MOVE', text: "Stretch your arms above your head for 30 seconds" },
+            { cat: 'MOVE', text: "Walk to another room and back, but moonwalk back" },
+            { cat: 'MOVE', text: "Do 5 slow neck rolls each side" },
+            { cat: 'MOVE', text: "Stand up and do your best victory dance" },
+            { cat: 'MOVE', text: "Touch 5 different colored objects in your room" },
+            { cat: 'MOVE', text: "Do 10 shoulder shrugs and release" },
+            { cat: 'MOVE', text: "Balance on one foot for 30 seconds" },
+            // THINK
+            { cat: 'THINK', text: "Name 5 things that are blue in this room" },
+            { cat: 'THINK', text: "Think of a use for a broken umbrella" },
+            { cat: 'THINK', text: "What superpower would make daily life boring?" },
+            { cat: 'THINK', text: "Invent a holiday — name it and describe it" },
+            { cat: 'THINK', text: "What would you do with an extra hour today?" },
+            { cat: 'THINK', text: "Name a movie, then explain it in exactly 5 words" },
+            { cat: 'THINK', text: "What sound does Tuesday feel like?" },
+            { cat: 'THINK', text: "If your house was a person, what's their personality?" }
+        ];
+
+        // --- STATE ---
+        let currentChallenge = null;
+        let timerInterval = null;
+        let timeLeft = 60;
+        const FULL_DASH_ARRAY = 2 * Math.PI * 70; // 2 * pi * r ≈ 439.82
+        
+        let stats = {
+            streak: 0,
+            total: 0,
+            counts: { DRAW: 0, WRITE: 0, MOVE: 0, THINK: 0 }
+        };
+        
+        let settings = {
+            soundOn: true,
+            theme: 'dark'
+        };
+
+        // --- ELEMENTS ---
+        const ui = {
+            card: document.getElementById('challenge-card'),
+            catEmoji: document.getElementById('cat-emoji'),
+            catName: document.getElementById('cat-name'),
+            catLabel: document.getElementById('category-label'),
+            text: document.getElementById('challenge-text'),
+            timerText: document.getElementById('timer-text'),
+            timerCircle: document.getElementById('timer-circle'),
+            streak: document.getElementById('streak-count'),
+            total: document.getElementById('total-count'),
+            topCat: document.getElementById('top-category'),
+            btnSkip: document.getElementById('skip-btn'),
+            btnDone: document.getElementById('done-btn'),
+            btnSound: document.getElementById('sound-btn'),
+            btnTheme: document.getElementById('theme-btn'),
+            bgShapes: document.getElementById('bg-shapes')
+        };
+
+        // --- AUDIO ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!settings.soundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {
+                // Ignore audio errors on some browsers if un-interacted
+            }
+        }
+
+        function playTick() { playTone(600, 'sine', 0.1, 0.02); }
+        function playUrgentTick() { playTone(800, 'square', 0.1, 0.05); }
+        function playWinSound() {
+            playTone(523.25, 'sine', 0.1, 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.1, 0.1), 100); // E5
+            setTimeout(() => playTone(783.99, 'sine', 0.3, 0.1), 200); // G5
+        }
+        function playSwoosh() { playTone(300, 'triangle', 0.3, 0.05); }
+
+        // --- LOGIC ---
+        function init() {
+            ui.timerCircle.style.strokeDasharray = FULL_DASH_ARRAY;
+            generateShapes();
+            setupEventListeners();
+            loadRandomChallenge();
+        }
+
+        function setupEventListeners() {
+            ui.btnSkip.addEventListener('click', () => {
+                stats.streak = 0; // Reset streak on skip
+                updateStatsUI();
+                loadRandomChallenge();
+            });
+            ui.btnDone.addEventListener('click', handleComplete);
+            ui.btnSound.addEventListener('click', toggleSound);
+            ui.btnTheme.addEventListener('click', toggleTheme);
+        }
+
+        function getRandomChallenge() {
+            let newChallenge;
+            do {
+                newChallenge = challenges[Math.floor(Math.random() * challenges.length)];
+            } while (currentChallenge && newChallenge.text === currentChallenge.text && challenges.length > 1);
+            return newChallenge;
+        }
+
+        function loadRandomChallenge() {
+            const nextChallenge = getRandomChallenge();
+            const cat = categories[nextChallenge.cat];
+
+            // Card Flip Out
+            ui.card.classList.add('flipping');
+            playSwoosh();
+
+            setTimeout(() => {
+                currentChallenge = nextChallenge;
+                
+                // Update Content
+                ui.catEmoji.textContent = cat.emoji;
+                ui.catName.textContent = cat.name;
+                ui.text.textContent = currentChallenge.text;
+                
+                // Update Colors
+                ui.catLabel.style.color = cat.color;
+                ui.catLabel.style.backgroundColor = `${cat.color}20`;
+                ui.catLabel.style.boxShadow = `0 0 20px ${cat.color}40`;
+                ui.timerCircle.style.stroke = cat.color;
+                
+                updateBgShapesColor(cat.color);
+
+                // Reset Timer
+                timeLeft = 60;
+                updateTimerUI();
+                startTimer();
+
+                // Card Flip In
+                ui.card.classList.remove('flipping');
+                ui.card.style.boxShadow = `0 20px 40px rgba(0,0,0,0.2), 0 0 40px ${cat.color}30`;
+            }, 300);
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    stats.streak = 0; // Lost streak
+                    updateStatsUI();
+                    loadRandomChallenge(); // Auto fetch new
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            ui.timerText.textContent = timeLeft;
+            
+            // Circle progress (moves backwards from full to empty)
+            const offset = FULL_DASH_ARRAY - (timeLeft / 60) * FULL_DASH_ARRAY;
+            ui.timerCircle.style.strokeDashoffset = offset;
+
+            // Urgency
+            if (timeLeft <= 10 && timeLeft > 0) {
+                ui.timerText.classList.add('timer-urgent');
+                ui.timerCircle.classList.add('timer-urgent-ring');
+                playUrgentTick();
+            } else {
+                ui.timerText.classList.remove('timer-urgent');
+                ui.timerCircle.classList.remove('timer-urgent-ring');
+                if (timeLeft < 60 && timeLeft > 0 && timeLeft % 5 === 0) {
+                    // Optional tick
+                    // playTick(); 
+                }
+            }
+        }
+
+        function handleComplete() {
+            clearInterval(timerInterval);
+            playWinSound();
+            fireConfetti();
+            
+            stats.streak++;
+            stats.total++;
+            stats.counts[currentChallenge.cat]++;
+            updateStatsUI();
+
+            loadRandomChallenge();
+        }
+
+        function updateStatsUI() {
+            ui.streak.textContent = stats.streak;
+            ui.total.textContent = stats.total;
+
+            let top = '-';
+            let max = 0;
+            for (const [key, val] of Object.entries(stats.counts)) {
+                if (val > max) {
+                    max = val;
+                    top = categories[key].emoji;
+                }
+            }
+            ui.topCat.textContent = top;
+        }
+
+        function toggleSound() {
+            settings.soundOn = !settings.soundOn;
+            ui.btnSound.textContent = settings.soundOn ? '🔊' : '🔇';
+            if(settings.soundOn && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleTheme() {
+            settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', settings.theme);
+            ui.btnTheme.textContent = settings.theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // --- BACKGROUND SHAPES ---
+        function generateShapes() {
+            const numShapes = 20;
+            ui.bgShapes.innerHTML = '';
+            for (let i = 0; i < numShapes; i++) {
+                const shape = document.createElement('div');
+                shape.classList.add('shape');
+                const size = Math.random() * 150 + 50;
+                shape.style.width = `${size}px`;
+                shape.style.height = `${size}px`;
+                shape.style.left = `${Math.random() * 100}vw`;
+                
+                const delay = Math.random() * 20;
+                const duration = Math.random() * 10 + 15;
+                shape.style.animationDelay = `-${delay}s`;
+                shape.style.animationDuration = `${duration}s`;
+                ui.bgShapes.appendChild(shape);
+            }
+        }
+
+        function updateBgShapesColor(color) {
+            const shapes = document.querySelectorAll('.shape');
+            shapes.forEach(shape => {
+                shape.style.backgroundColor = color;
+            });
+        }
+
+        // --- CONFETTI ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animatingConfetti = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti() {
+            const colors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FFFFFF'];
+            
+            // Fire from bottom center
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height + 20,
+                    r: Math.random() * 8 + 4,
+                    dx: Math.random() * 20 - 10,
+                    dy: Math.random() * -20 - 10,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05,
+                    tiltAngle: 0
+                });
+            }
+            if (!animatingConfetti) animateConfetti();
+        }
+
+        function animateConfetti() {
+            animatingConfetti = true;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let active = false;
+
+            for (let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                p.dy += 0.2; // gravity
+                p.y += p.dy;
+                p.x += p.dx;
+
+                if (p.y <= canvas.height + 50) active = true;
+
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + p.r, p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                ctx.stroke();
+            }
+
+            particles = particles.filter(p => p.y <= canvas.height + 50);
+
+            if (particles.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                animatingConfetti = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // --- START ---
+        init();
+
+    </script>
+</body>
+</html>
